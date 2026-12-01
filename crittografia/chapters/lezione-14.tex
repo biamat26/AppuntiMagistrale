@@ -1,0 +1,261 @@
+\chapter{Lezione 14 -- DDH, gruppi buoni e applicazioni}
+
+\emph{Segue gli appunti del prof. Le parti aggiunte per capire meglio sono segnate ``non negli appunti del prof''. Riprende la Lezione 13 (\(\mathbb{Z}_p^*\), generatori, DL, CDH, DDH) e rifà con il DDH gli strumenti delle Lezioni 5--8 e 12 (PRG, PRF, hash CR).}
+
+\section{DDH è facile in \texorpdfstring{\(\mathbb{Z}_p^*\)}{Zp*}}
+
+\begin{inbreve}
+In \(\mathbb{Z}_p^*\) l'ipotesi DDH è \textbf{falsa}: guardando se un elemento è un ``quadrato'' si capisce qualcosa del suo esponente (se è pari o dispari). Siccome \(g^{xy}\) è un quadrato più spesso di un elemento casuale, si distingue \((g^x, g^y, g^{xy})\) da \((g^x, g^y, g^z)\).
+\end{inbreve}
+
+\textbf{Fatto (del prof).} DDH è \textbf{facile} in \(\mathbb{Z}_p^*\).
+
+\subsection{I residui quadratici}
+
+Per dimostrarlo, si considerano i \textbf{RESIDUI QUADRATICI} (del prof):
+\[
+\mathcal{QR}_p = \{ y : y = x^2 \ \text{per qualche} \ x \in \mathbb{Z}_p^* \} = \{ y : y = g^z,\ z \ \text{pari} \}
+\]
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} Un \textbf{residuo quadratico} è un elemento che è un \textbf{quadrato} di qualcosa (modulo \(p\)). La seconda scrittura viene dal generatore: ogni \(y\) si scrive \(y = g^z\), e \(y\) è un quadrato esattamente quando l'esponente \(z\) è \textbf{pari} (se \(z = 2t\), allora \(y = (g^t)^2\)).
+
+\textbf{Esempio}: \(p = 7\), \(g = 3\). Le potenze di 3 (Lezione 13) sono \(3^0 = 1\), \(3^1 = 3\), \(3^2 = 2\), \(3^3 = 6\), \(3^4 = 4\), \(3^5 = 5\). Quelle con esponente pari sono \(1, 2, 4\). Infatti i quadrati in \(\mathbb{Z}_7^*\) sono \(1^2 = 1\), \(2^2 = 4\), \(3^2 = 9 \equiv 2\), \(4^2 = 16 \equiv 2\), \(5^2 = 25 \equiv 4\), \(6^2 = 36 \equiv 1\): ancora \(\{1, 2, 4\}\) ✓. Esattamente \textbf{metà} degli elementi.
+\end{nota}
+
+\textbf{Nota (del prof)}: si può \textbf{verificare} se \(y \in \mathcal{QR}_p\) controllando
+\[
+y^{(p-1)/2} \equiv 1 \bmod p
+\]
+
+\begin{itemize}
+  \item \textbf{Infatti}, se \(y = g^{2z'}\) (esponente pari), allora
+  \[
+  y^{(p-1)/2} = g^{z'(p-1)} = \big(g^{p-1}\big)^{z'} \equiv 1 \bmod p
+  \]
+  perché \(g^{p-1} \equiv 1\) (Fermat).
+  \item \textbf{D'altra parte}, se \(y = g^{2z'+1}\) (esponente dispari), allora
+  \[
+  y^{(p-1)/2} \equiv \big(g^{2z'+1}\big)^{\frac{p-1}{2}} \equiv g^{\frac{p-1}{2}} \cdot 1 \ \not\equiv\ 1 \bmod p
+  \]
+\end{itemize}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item Nel secondo caso: \((g^{2z'+1})^{(p-1)/2} = g^{z'(p-1)} \cdot g^{(p-1)/2} = 1 \cdot g^{(p-1)/2}\).
+  \item \(g^{(p-1)/2} \ne 1\) perché \(g\) è un generatore: le sue potenze tornano a 1 per la prima volta solo all'esponente \(p - 1\) (altrimenti non darebbero tutti gli elementi). \((p-1)/2\) è più piccolo, quindi non dà 1. (In realtà dà \(-1\).)
+  \item \textbf{Il punto importante}: il test si fa con un'esponenziazione (square and multiply), quindi in \textbf{tempo polinomiale}, \textbf{senza conoscere} l'esponente. Dice se l'esponente è pari o dispari: un bit di informazione sul logaritmo discreto.
+  \item \textbf{Esempio} (\(p = 7\), \((p-1)/2 = 3\)): \(2^3 = 8 \equiv 1\), quindi 2 è un quadrato ✓; \(3^3 = 27 \equiv 6 \equiv -1\), quindi 3 non lo è ✓.
+\end{itemize}
+\end{nota}
+
+\subsection{Il distinguitore}
+
+\textbf{E \(g^{xy}\)?} (del prof). Beh, \(g^{xy} \in \mathcal{QR}_p\) se \textbf{almeno uno} tra \(g^x\) e \(g^y\) è un quadrato. Quindi, per \(x, y\) casuali, \(g^{xy} \in \mathcal{QR}_p\) con probabilità \(3/4\). Invece, per \(x\) casuale, \(g^x \in \mathcal{QR}_p\) con probabilità \(1/2\).
+
+\textbf{Il distinguitore} (del prof): dati \(X = g^x\), \(Y = g^y\), \(Z\), dà output 1 \textbf{se e solo se} \(Z \in \mathcal{QR}_p\).
+
+\begin{nota}
+\textbf{I conti} \emph{(non negli appunti del prof)}.
+\begin{itemize}
+  \item \(g^{xy}\) è un quadrato se e solo se \(xy\) è \textbf{pari}, cioè se \(x\) è pari \textbf{oppure} \(y\) è pari. \(xy\) è dispari solo se \textbf{entrambi} sono dispari: probabilità \(\tfrac12 \cdot \tfrac12 = \tfrac14\). Quindi \(xy\) è pari con probabilità \(1 - \tfrac14 = \tfrac34\).
+  \item \(g^z\) con \(z\) casuale è un quadrato con probabilità \(\tfrac12\) (metà degli esponenti sono pari).
+  \item Il distinguitore risponde 1 con probabilità \(\tfrac34\) nel mondo vero e \(\tfrac12\) in quello casuale: vantaggio \(\tfrac34 - \tfrac12 = \tfrac14\), \textbf{non trascurabile}. DDH è rotto.
+  \item Volendo si fa anche meglio: dal test su \(X\) e \(Y\) si sa se \(x\) e \(y\) sono pari o dispari, quindi si sa \textbf{esattamente} se \(Z = g^{xy}\) deve essere un quadrato, e si controlla che lo sia.
+\end{itemize}
+\end{nota}
+
+\section{Gruppi in cui DDH regge}
+
+\begin{inbreve}
+Per sistemare il problema si lavora solo con i \textbf{quadrati}: se \(p = 2q + 1\) con \(q\) primo, i quadrati mod \(p\) formano un gruppo ciclico di ordine \(q\) primo, dove il test ``pari/dispari'' non dice più niente e nessuno sa rompere DDH senza rompere DL. L'altra scelta molto usata sono le \textbf{curve ellittiche}.
+\end{inbreve}
+
+\textbf{Soluzione semplice (del prof): guardiamo solo i quadrati!} Sia
+\[
+p = 2q + 1 \qquad \text{con } p, q \text{ primi}
+\]
+Allora \(G = \mathcal{QR}_p\) è ancora \textbf{ciclico} e ha \textbf{ordine primo} \(q = (p-1)/2\). Qui \textbf{nessuno sa risolvere DDH senza rompere DL}.
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item Un primo \(p\) di questa forma si chiama \textbf{safe prime} (primo sicuro).
+  \item \textbf{Esempio}: \(p = 7 = 2 \cdot 3 + 1\), quindi \(q = 3\). \(G = \mathcal{QR}_7 = \{1, 2, 4\}\): ha 3 elementi, e 3 è primo. Un generatore è 2: \(2^0 = 1\), \(2^1 = 2\), \(2^2 = 4\) ✓.
+  \item \textbf{Perché l'attacco non funziona più}: in \(G\) \textbf{tutti} gli elementi sono già quadrati, quindi il test dice sempre ``sì'' e non distingue niente. Più in generale, con ordine \textbf{primo} non ci sono ``sottogruppi'' da sfruttare per ricavare informazioni parziali sull'esponente (come la parità).
+  \item Gli esponenti ora vivono in \(\mathbb{Z}_q\) (perché \(g^q = 1\)), e siccome \(q\) è primo ogni esponente non nullo è \textbf{invertibile} mod \(q\). Servirà nella sezione sulle hash.
+\end{itemize}
+\end{nota}
+
+\subsection{Curve ellittiche}
+
+Ci sono altri esempi, entrambi legati alle cosiddette \textbf{CURVE ELLITTICHE} (del prof). In pratica, si considera una \textbf{curva cubica} modulo un primo \(p\):
+\[
+Y = X^3 + aX^2 + bX + c \bmod p
+\]
+
+\begin{verbatim}
+                 |             . -R
+                 |          .'/
+        P    Q   |       .'  /
+        o----o---|----.o'   /         la retta per P e Q
+       /         | .'      :          tocca la curva in un
+  ----(----------+---------:-------   terzo punto (-R);
+       \         |         :          riflettendo si ottiene
+        `--------+------.  :          R = P + Q
+                 |       `. R
+                 |         `.
+\end{verbatim}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} Gli elementi del gruppo sono i \textbf{punti} \((X, Y)\) della curva (con coordinate mod \(p\)). La ``somma'' di due punti \(P\) e \(Q\) è definita geometricamente: si traccia la retta per \(P\) e \(Q\), che incontra la curva in un terzo punto; lo si riflette rispetto all'asse orizzontale e si ottiene \(R = P + Q\). Con questa operazione i punti formano un gruppo, e il ruolo di \(g^x\) lo fa \(x \cdot P = P + P + \dots + P\) (\(x\) volte). Il problema ``dato \(x \cdot P\), trova \(x\)'' è il logaritmo discreto sulla curva, e per curve ben scelte non si conoscono algoritmi sub-esponenziali come l'Index Calculus. Per questo bastano chiavi molto più corte (256 bit invece di 2048), ed è la scelta di quasi tutti i protocolli moderni (TLS 1.3, Signal, Bitcoin).
+\end{nota}
+
+\section{Applicazioni: rifare tutto con il DDH}
+
+\begin{inbreve}
+Con il DDH si ricostruiscono gli strumenti visti finora, ma da un'ipotesi \textbf{concreta} invece che da una OWF generica: un PRG \((g^x, g^y, g^{xy})\), un PRF (Naor-Reingold, che è GGM ``travestito'') e, dal DL, una hash resistente alle collisioni \(g_1^{x_1} g_2^{x_2}\).
+\end{inbreve}
+
+``Vediamo alcune applicazioni. Rifacciamo tutta la crittografia vista finora'' (del prof).
+
+\subsection{PRG}
+
+\textbf{DDH dà essenzialmente un PRG} (del prof).
+\[
+(G, g, q) \leftarrow \text{GGen}(1^\lambda)
+\]
+\[
+G_{g,q}(x, y) = \big(g^x,\ g^y,\ g^{xy}\big), \qquad x, y \in \mathbb{Z}_q, \qquad \text{output} \in G^3
+\]
+\(\Rightarrow\) un PRG su \(G^3\).
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item \(\text{GGen}(1^\lambda)\) (``group generator'') è l'algoritmo che, dato il parametro di sicurezza, sceglie il gruppo \(G\), un generatore \(g\) e l'ordine primo \(q\) (per esempio un safe prime \(p\) e \(G = \mathcal{QR}_p\)). \(1^\lambda\) è la notazione per ``\(\lambda\) scritto in unario'' (\(\lambda\) uni): serve solo a dire ``in tempo polinomiale in \(\lambda\)''.
+  \item Il seme sono \textbf{2} elementi di \(\mathbb{Z}_q\), l'uscita \textbf{3} elementi di \(G\): si allunga. Che sembri casuale è \textbf{esattamente} l'ipotesi DDH: \((g^x, g^y, g^{xy}) \approx_c (g^x, g^y, g^z)\), e la tripla a destra è uniforme in \(G^3\) (perché \(x, y, z\) sono casuali e \(g\) è un generatore).
+  \item \textbf{Esempio} in \(G = \{1, 2, 4\}\), \(g = 2\), \(q = 3\): \(x = 1\), \(y = 2\) danno \((2^1, 2^2, 2^{2}) = (2, 4, 4)\).
+\end{itemize}
+\end{nota}
+
+\textbf{Si può migliorare facilmente lo stretch} (del prof):
+\[
+G_{g,q}(x, y_1, \dots, y_\ell) = \big(g^x,\ g^{y_1},\ g^{x y_1},\ g^{y_2},\ g^{x y_2},\ \dots,\ g^{y_\ell},\ g^{x y_\ell}\big)
+\]
+\textbf{Dimostrazione: semplice argomento ibrido!}
+
+\begin{nota}
+\textbf{L'argomento ibrido} \emph{(non negli appunti del prof)}. Il seme ha \(\ell + 1\) elementi, l'uscita \(2\ell + 1\): con lo stesso \(x\) si fanno \(\ell\) ``coppie DH''.
+\begin{itemize}
+  \item \(H_i\) = le prime \(i\) coppie hanno \(g^{z_j}\) casuale al posto di \(g^{x y_j}\), le altre sono vere. \(H_0\) è l'uscita vera, \(H_\ell\) è tutta casuale.
+  \item \(H_{i-1} \approx_c H_i\): \(B\) riceve una sfida DDH \((X, Y, Z)\). Usa \(X\) come \(g^x\) e mette \((Y, Z)\) in posizione \(i\). Per le altre posizioni sceglie \textbf{da solo} gli \(y_j\): calcola \(g^{y_j}\) e \(X^{y_j} = g^{x y_j}\) (coppie vere, dopo la posizione \(i\)), oppure \(g^{y_j}\) e un \(g^{z_j}\) casuale (prima). Se \(Z = g^{xy}\), \(A\) vede \(H_{i-1}\); se \(Z\) è casuale, vede \(H_i\).
+  \item Sommando gli \(\ell\) passi (disuguaglianza triangolare) si ottiene \(H_0 \approx_c H_\ell\). È lo stesso schema degli ibridi della Lezione 5.
+\end{itemize}
+\end{nota}
+
+\subsection{PRF: Naor-Reingold}
+
+\textbf{La PRF di Naor-Reingold} (del prof):
+\[
+F_{q, g, \vec{a}}(x_1, \dots, x_n) = g^{\,a_0 \prod_{i=1}^{n} a_i^{x_i}}, \qquad \vec{a} \in \mathbb{Z}_q^{n+1}, \qquad x = (x_1, \dots, x_n) \in \{0,1\}^n
+\]
+
+\begin{nota}
+\textbf{Come si legge} \emph{(non negli appunti del prof)}.
+\begin{itemize}
+  \item La chiave è \(\vec{a} = (a_0, a_1, \dots, a_n)\): \(n + 1\) numeri casuali in \(\mathbb{Z}_q\).
+  \item \(a_i^{x_i}\) vale \(a_i\) se \(x_i = 1\) e \(1\) se \(x_i = 0\). Quindi \(\prod a_i^{x_i}\) è ``il prodotto degli \(a_i\) nelle posizioni in cui \(x\) ha un 1''.
+  \item \textbf{Esempio} con \(n = 2\): \(F(00) = g^{a_0}\), \(F(10) = g^{a_0 a_1}\), \(F(01) = g^{a_0 a_2}\), \(F(11) = g^{a_0 a_1 a_2}\).
+\end{itemize}
+\end{nota}
+
+\textbf{Questo è proprio GGM travestito} (del prof):
+
+\begin{verbatim}
+ a_0                         g^(a_0)
+                        G_0 /       \ G_1
+ a_1              g^(a_0)             g^(a_0 a_1)
+                  /     \             /          \
+ a_2        g^(a_0)  g^(a_0 a_2)  g^(a_0 a_1)  g^(a_0 a_1 a_2)
+             / \       / \           / \           / \
+ a_3        .   .     .   .         .   .         .   .
+\end{verbatim}
+
+\[
+G_{q, g, a}(g^b) = G_0(g^b) \,\|\, G_1(g^b) = \big(g^b,\ g^{ab}\big)
+\]
+
+\begin{nota}
+\textbf{Il collegamento con GGM} \emph{(non negli appunti del prof)}. Nella Lezione 8 l'albero GGM usava un PRG che raddoppia, \(G(k) = (G_0(k), G_1(k))\): da ogni nodo partivano due figli, e i bit di \(x\) dicevano il percorso.
+
+Qui ogni nodo è un elemento \(g^b\), e al livello \(i\) si usa il ``PRG'' con il numero segreto \(a_i\):
+\begin{itemize}
+  \item figlio sinistro (bit \(x_i = 0\)): \(G_0(g^b) = g^b\), l'esponente resta lo stesso;
+  \item figlio destro (bit \(x_i = 1\)): \(G_1(g^b) = g^{a_i b}\), l'esponente viene moltiplicato per \(a_i\).
+\end{itemize}
+La radice è \(g^{a_0}\), e scendendo lungo il percorso \(x\) si moltiplicano gli \(a_i\) dove \(x\) ha un 1: si arriva a \(g^{a_0 \prod a_i^{x_i}}\), proprio la formula. Che \((g^b, g^{a b})\) sembri casuale (con \(b\) e \(a\) casuali) è un'istanza del DDH, ed è da qui che viene la sicurezza.
+
+Il vantaggio rispetto a GGM generico: \(F\) si calcola con \textbf{un solo} esponenziale \(g^{(\dots)}\), facendo prima il prodotto degli esponenti mod \(q\), invece di \(n\) chiamate a un PRG.
+\end{nota}
+
+\subsection{Hash resistenti alle collisioni (dal DL)}
+
+\textbf{CRH dal DL} su un gruppo \(G\) ciclico di ordine primo \(q\) (del prof):
+\[
+H_{g_1, g_2}(x_1, x_2) = g_1^{x_1} \, g_2^{x_2}, \qquad \mathbb{Z}_q^2 \to G
+\]
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} Il seme (pubblico) sono due elementi \(g_1, g_2\) del gruppo. L'input sono due esponenti, l'output un solo elemento del gruppo: comprime circa della metà. Ricorda dalla Lezione 13 che le hash CR \textbf{non} si ottengono dalle OWF generiche: qui ci si appoggia su un'ipotesi concreta, il DL.
+\end{nota}
+
+\textbf{Data una qualsiasi collisione} \((x_1, x_2)\), \((x_1', x_2')\) tale che
+\[
+g_1^{x_1} g_2^{x_2} = g_1^{x_1'} g_2^{x_2'} = y
+\]
+si ha
+\[
+g_1^{x_1 - x_1'} = g_2^{x_2' - x_2}
+\]
+\[
+g_1 = g_2^{(x_2' - x_2)(x_1 - x_1')^{-1}}
+\]
+(l'inverso \((x_1 - x_1')^{-1}\) mod \(q\) \textbf{esiste sempre}, perché \(q\) è primo).
+
+\begin{nota}
+\textbf{I passaggi} \emph{(non negli appunti del prof)}.
+\begin{itemize}
+  \item Primo passo: si portano i \(g_1\) a sinistra e i \(g_2\) a destra (dividendo per \(g_1^{x_1'}\) e per \(g_2^{x_2}\)).
+  \item Secondo passo: si eleva tutto a \((x_1 - x_1')^{-1}\) mod \(q\). Serve \(x_1 \ne x_1'\): se fosse \(x_1 = x_1'\), dall'uguaglianza verrebbe \(g_2^{x_2} = g_2^{x_2'}\), cioè \(x_2 = x_2'\), e le due coppie sarebbero uguali, quindi non una collisione.
+  \item Quindi chi trova una collisione trova il \textbf{logaritmo discreto} di \(g_1\) in base \(g_2\): \(\log_{g_2} g_1 = (x_2' - x_2)(x_1 - x_1')^{-1} \bmod q\).
+\end{itemize}
+\end{nota}
+
+\textbf{La riduzione (del prof):}
+
+\begin{verbatim}
+A_CR                         A_DL                          C_DL
+                                   ←──── G, g, y = g^x, q ────
+       ←─── G, g_1, g_2, q ──      g_2 = g
+                                   g_1 = y
+       ── x_1, x_2, x_1', x_2' →
+                                   ── (x_2' - x_2)(x_1 - x_1')^(-1) ──→
+\end{verbatim}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} \(A_{\text{DL}}\) deve trovare \(x\) dato \(y = g^x\). Usa come seme della hash \(g_2 = g\) e \(g_1 = y\), e lo dà ad \(A_{\text{CR}}\) (che non può accorgersene: sono due elementi casuali del gruppo). Se \(A_{\text{CR}}\) trova una collisione, per il conto sopra \(y = g^{(x_2' - x_2)(x_1 - x_1')^{-1}}\), quindi quell'esponente è proprio \(x\). Chi rompe la hash risolve il DL: se il DL è difficile, la hash è CR.
+
+\textbf{Esempio giocattolo}: \(G = \{1, 2, 4\}\), \(q = 3\), \(g = 2\), \(y = 4\) (quindi \(x = 2\), ma \(A_{\text{DL}}\) non lo sa). Il seme è \(g_2 = 2\), \(g_1 = 4\). Collisione: \(H(1, 0) = 4^1 \cdot 2^0 = 4\) e \(H(0, 2) = 4^0 \cdot 2^2 = 4\). Allora \(x = (2 - 0)(1 - 0)^{-1} = 2 \bmod 3\), e infatti \(2^2 = 4\) ✓.
+\end{nota}
+
+\section{Riepilogo}
+
+\begin{itemize}
+  \item \textbf{DDH è facile in \(\mathbb{Z}_p^*\)}: i \textbf{residui quadratici} sono le potenze pari di \(g\), e si riconoscono con \(y^{(p-1)/2} \equiv 1\). \(g^{xy}\) è un quadrato con probabilità \(3/4\), un elemento casuale con \(1/2\): vantaggio \(1/4\).
+  \item \textbf{Soluzione}: \(p = 2q + 1\) (\(p, q\) primi) e \(G = \mathcal{QR}_p\), ciclico di ordine primo \(q\); lì nessuno sa rompere DDH senza rompere DL. Alternativa: \textbf{curve ellittiche} (punti di una cubica mod \(p\), somma con la regola della retta).
+  \item \textbf{PRG}: \((g^x, g^y, g^{xy})\), e con lo stesso \(x\) e tanti \(y_i\) uno stretch maggiore (argomento ibrido sul DDH).
+  \item \textbf{PRF di Naor-Reingold}: \(g^{a_0 \prod a_i^{x_i}}\). È GGM con il ``PRG'' \(g^b \mapsto (g^b, g^{ab})\) a ogni livello.
+  \item \textbf{CRH dal DL}: \(H(x_1, x_2) = g_1^{x_1} g_2^{x_2}\). Una collisione dà \(\log_{g_2} g_1 = (x_2' - x_2)(x_1 - x_1')^{-1} \bmod q\), quindi rompere la hash vuol dire risolvere il DL.
+\end{itemize}
