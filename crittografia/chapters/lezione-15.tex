@@ -1,0 +1,362 @@
+\chapter{Lezione 15 -- Crittografia a chiave pubblica: RSA ed ElGamal}
+
+\emph{Segue gli appunti del prof. Le parti aggiunte per capire meglio sono segnate ``non negli appunti del prof''. Usa la teoria dei numeri della Lezione 13 (\(\mathbb{Z}_n^*\), \(\varphi\), Eulero, DH, DDH), i gruppi della Lezione 14, l'hard-core bit delle Lezioni 5--6 e le definizioni CPA/CCA delle Lezioni 7 e 11.}
+
+\section{Crittografia a chiave pubblica}
+
+\begin{inbreve}
+Finora Alice e Bob dovevano condividere \textbf{la stessa chiave segreta}. Nella crittografia a chiave pubblica ognuno ha \textbf{due chiavi}: una \textbf{pubblica} \(pk\), che dà a tutti, e una \textbf{segreta} \(sk\), che tiene per sé. Chiunque può cifrare per Bob con \(pk\), ma solo Bob decifra con \(sk\). Le due applicazioni principali sono la \textbf{cifratura} (PKE) e la \textbf{firma digitale} (DSIG).
+\end{inbreve}
+
+\textbf{Vedremo e studieremo due applicazioni principali} (del prof).
+
+\textbf{PKE} (\emph{Public-Key Encryption}, cifratura a chiave pubblica):
+
+\begin{verbatim}
+Alice ── m ──→ [Enc] ── c ──→  Eve  ── c' ──→ [Dec] ── m ──→ Bob
+                 ↑                                ↑
+                pk                              pk, sk
+\end{verbatim}
+
+\textbf{DSIG} (\emph{Digital SIGnatures}, firme digitali):
+
+\begin{verbatim}
+                                                  ACC/REJ
+                                                     ↑
+Alice ── m ──→ [Sign] ── σ ──→ (m,σ)  Eve  (m',σ') ──→ [Vrfy] ── 0/1 ──→ Bob
+                 ↑                                       ↑
+               sk, pk                                    pk
+\end{verbatim}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item \textbf{PKE}: Alice cifra con la chiave \textbf{pubblica} di Bob, e solo Bob, con la sua chiave \textbf{segreta}, decifra. Risolve il problema dello scambio di chiavi: Alice e Bob non devono essersi mai incontrati.
+  \item \textbf{DSIG}: è l'analogo pubblico del MAC. Alice \textbf{firma} con la sua chiave \textbf{segreta}, e \textbf{chiunque} verifica con la sua chiave pubblica (ACC = accetta, REJ = rifiuta). A differenza del MAC, per verificare non serve nessun segreto, quindi la firma convince anche terze persone.
+  \item Nei disegni le chiavi sono invertite: nella PKE il segreto ce l'ha chi \textbf{riceve} (Bob), nella firma chi \textbf{manda} (Alice).
+\end{itemize}
+\end{nota}
+
+\subsection{Il problema della fiducia: PKI}
+
+\textbf{Ipotesi implicita necessaria} (del prof): Alice/Bob devono \textbf{fidarsi di \(pk\)}!!!
+
+\textbf{Come?} Le chiavi pubbliche sono \textbf{certificate} da un'\textbf{AUTORITÀ}. Questa è la \textbf{PUBLIC KEY INFRASTRUCTURE} (PKI). Tecnicamente, ``certificare'' significa che l'autorità \textbf{le firma}! E chi certifica la \(pk\) dell'autorità? \textbf{Nessuno}: è scritta direttamente (\emph{hard-wired}) nel sistema operativo / nel browser.
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} Il pericolo è il \textbf{man-in-the-middle}: se Eve riesce a far credere ad Alice che la \textbf{sua} chiave pubblica sia quella di Bob, Alice cifra per Eve senza saperlo. Il \textbf{certificato} è un documento ``questa è la chiave pubblica di \texttt{banca.it}'', firmato da un'autorità (\emph{Certificate Authority}). Il browser verifica la firma con la chiave pubblica dell'autorità, che è già installata insieme al browser. È quello che succede ogni volta che vedi il lucchetto di HTTPS.
+\end{nota}
+
+\textbf{Fatto (del prof)}: il principale collo di bottiglia qui sono i \textbf{certificati}. \textbf{Shamir} ('84) propose la \textbf{CIFRATURA BASATA SULL'IDENTITÀ} (\emph{identity-based encryption}):
+
+\begin{verbatim}
+Alice ── m ──→ [Enc] ── c ──→          ── c ──→ [Dec]          Bob
+                 ↑                                ↑              │
+               ID_Bob                           SK_Bob      "Bob"│
+         (social security number)                 ↑              ↓
+                                                  └─────────── [KGC]
+                                                                 ↑
+                                                                MSK
+\end{verbatim}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} Alice cifra usando direttamente l'\textbf{identità} di Bob (il suo nome, la sua email, un numero di previdenza sociale) come chiave pubblica: niente certificati. Bob si fa dare la chiave segreta corrispondente \(SK_{\text{Bob}}\) da un'autorità, il \textbf{KGC} (\emph{Key Generation Center}), che ha una \textbf{chiave segreta principale} MSK (\emph{Master Secret Key}) con cui può calcolare la chiave segreta di chiunque. Il prezzo: il KGC può decifrare tutto.
+\end{nota}
+
+\section{RSA}
+
+\begin{inbreve}
+RSA è stata la prima PKE. Si basa sulla fattorizzazione: la chiave pubblica è \((n, e)\) con \(n = pq\), quella segreta è \(d\), l'inverso di \(e\) modulo \(\varphi(n)\). Si cifra con \(m^e\) e si decifra con \(c^d\); funziona per il teorema di Eulero. La versione ``da manuale'' però è deterministica, quindi non CPA-sicura.
+\end{inbreve}
+
+``Seguiamo la storia: la prima PKE fu \textbf{RSA}. È basata sulla \textbf{fattorizzazione}. La versione \textbf{da manuale} (\emph{textbook})'' (del prof):
+
+\textbf{\(\text{KGen}(1^\lambda)\)}:
+\[
+pk = (n, e); \qquad sk = (n, d)
+\]
+\[
+n = p \cdot q, \quad p, q \text{ primi di } \lambda \text{ bit}; \qquad e \cdot d \equiv 1 \bmod \varphi(n); \qquad \varphi(n) = (p-1)(q-1)
+\]
+
+\textbf{\(\text{Enc}_{pk}(m \in \mathbb{Z}_n^*)\)}: \(\quad c = m^e \bmod n\)
+
+\textbf{\(\text{Dec}_{sk}(c)\)}:
+\[
+c^d \equiv (m^e)^d \equiv m^{t \cdot \varphi(n) + 1} \equiv \big(m^{\varphi(n)}\big)^t \cdot m \equiv 1 \cdot m \equiv m \bmod n
+\]
+
+\begin{nota}
+\textbf{I passaggi} \emph{(non negli appunti del prof)}.
+\begin{itemize}
+  \item \(e \cdot d \equiv 1 \bmod \varphi(n)\) vuol dire che \(ed = t \cdot \varphi(n) + 1\) per qualche intero \(t\). Quindi \((m^e)^d = m^{ed} = m^{t\varphi(n) + 1}\).
+  \item \(m^{\varphi(n)} \equiv 1\) è il \textbf{teorema di Eulero} (Lezione 13), e \(1^t = 1\).
+  \item \textbf{Come si trova \(d\)}: chi conosce \(p\) e \(q\) calcola \(\varphi(n) = (p-1)(q-1)\) e poi \(d = e^{-1} \bmod \varphi(n)\) con Euclide esteso. Chi conosce solo \(n\) non sa calcolare \(\varphi(n)\) senza fattorizzare: per questo \(n\) si può pubblicare.
+\end{itemize}
+\end{nota}
+
+\begin{esempio}
+\textbf{Esempio giocattolo} \emph{(non negli appunti del prof)}: \(p = 3\), \(q = 11\).
+\begin{itemize}
+  \item \(n = 33\), \(\varphi(n) = 2 \cdot 10 = 20\).
+  \item \(e = 3\); \(d = 7\), perché \(3 \cdot 7 = 21 \equiv 1 \bmod 20\).
+  \item \(pk = (33, 3)\), \(sk = (33, 7)\).
+  \item \textbf{Cifrare} \(m = 4\): \(c = 4^3 = 64 \equiv 31 \bmod 33\).
+  \item \textbf{Decifrare}: \(31^7 \bmod 33\). Siccome \(31 \equiv -2\), \((-2)^7 = -128\), e \(-128 + 4 \cdot 33 = 4\). Ritroviamo \(m = 4\) ✓.
+\end{itemize}
+\end{esempio}
+
+\subsection{Sicurezza CPA e CCA per la chiave pubblica}
+
+\textbf{Certo, ma non è IND-CPA sicuro?} (del prof). Il gioco \(\text{GAME}^{\text{cpa}}_{\Pi, A}(\lambda, b)\):
+
+\begin{verbatim}
+A                                    C
+                                     pk, sk
+  ←──────────────── pk ──────────────
+  ─────────────── m0*, m1* ─────────→
+  ←──────────────── c* ──────────────   c* ← Enc(pk, m_b*)
+  ──────────────── b' ──────────────→
+\end{verbatim}
+\[
+\text{GAME}(\lambda, 0) \approx_c \text{GAME}(\lambda, 1)
+\]
+
+\textbf{CCA}: si aggiungono semplicemente domande \(\text{Dec}_{sk}(\cdot)\) su qualunque cosa \(\ne c^*\) (del prof).
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item Rispetto al gioco CPA della Lezione 7 \textbf{mancano le domande di cifratura}: non servono, perché \(A\) ha la chiave pubblica e può cifrare da solo tutto quello che vuole.
+  \item \textbf{RSA da manuale non è CPA-sicuro}: è \textbf{deterministico}. \(A\) calcola da solo \(\text{Enc}(pk, m_0^*) = (m_0^*)^e\) e lo confronta con \(c^*\). Se coincidono è stato cifrato \(m_0^*\), altrimenti \(m_1^*\). Vince sempre (Lezione 7: la cifratura deve essere probabilistica).
+  \item IND-CPA = \emph{INDistinguishability under CPA}: è lo stesso CPA di sempre, il prof aggiunge ``IND'' per dire che si chiede l'indistinguibilità.
+\end{itemize}
+\end{nota}
+
+\subsection{Rendere RSA CPA-sicuro}
+
+\textbf{Come si rende RSA CPA-sicuro? Basandosi su quale ipotesi? L'idea standard} (del prof):
+\[
+c = (m \,\|\, r)^e \bmod n, \qquad r \text{ è CASUALE}
+\]
+Il formato vero è standardizzato come \textbf{PKCS \#1 v.~1.5}. Ecco lo stato delle cose:
+
+\begin{enumerate}
+  \item \(|r|\) deve essere \(\omega(\log \lambda)\), altrimenti \(A\) può indovinarlo con probabilità non trascurabile.
+  \item Se \(|m| = 1\), allora RSA è \textbf{dimostrabilmente sicuro}, ma \textbf{non} assumendo la FATTORIZZAZIONE. Serve l'\textbf{ipotesi RSA}: la cifratura RSA è una \textbf{PERMUTAZIONE ONE-WAY}.
+  \item \textbf{In pratica} \(|m| \approx |r|\), e \textbf{non sappiamo dimostrare} la sicurezza CPA.
+\end{enumerate}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item \(|r|\) è la lunghezza in bit di \(r\). \(\omega(\log \lambda)\) vuol dire ``più grande di qualsiasi costante per \(\log \lambda\)''. Se \(r\) avesse solo \(c \log \lambda\) bit, i valori possibili sarebbero \(2^{c \log \lambda} = \lambda^c\), un polinomio: \(A\) li prova tutti, cifra \(m_0^* \| r\) per ognuno e confronta con \(c^*\).
+  \item Il punto 3 dice che la versione usata davvero non ha una dimostrazione. Infatti PKCS \#1 v.~1.5 è proprio quella rotta dall'attacco di \textbf{Bleichenbacher} (Lezione 11).
+\end{itemize}
+\end{nota}
+
+\textbf{L'ipotesi RSA} (del prof):
+
+\begin{verbatim}
+A                                    C
+                                     x ← Z_n*
+  ←──────────────── x^e ─────────────   e, d, n come in RSA
+  ──────────────── x' ──────────────→
+                                     VINCE: x' = x
+\end{verbatim}
+
+\[
+\text{RSA} \Rightarrow \text{FATTORIZZAZIONE} \ \checkmark \qquad\qquad \text{FATTORIZZAZIONE} \Rightarrow \text{RSA} \ ???
+\]
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item L'ipotesi RSA: dati \(n\), \(e\) e \(x^e \bmod n\) con \(x\) casuale, è difficile trovare \(x\), cioè calcolare la ``radice \(e\)-esima'' mod \(n\).
+  \item Le frecce si leggono come in Lezione 13 (DDH \(\Rightarrow\) CDH \(\Rightarrow\) DL): ``se vale l'ipotesi RSA, vale anche quella della fattorizzazione''. Infatti, se si sapesse fattorizzare \(n\), si calcolerebbe \(\varphi(n)\) e poi \(d\), e si romperebbe RSA. Quindi RSA è un'ipotesi \textbf{almeno altrettanto forte}.
+  \item Il contrario (``se fattorizzare è difficile, anche RSA è difficile'') \textbf{non si sa}: potrebbe esistere un modo di calcolare radici \(e\)-esime senza fattorizzare.
+\end{itemize}
+\end{nota}
+
+\section{Permutazioni trapdoor}
+
+\begin{inbreve}
+Una \textbf{permutazione trapdoor} (TDP) è una permutazione one-way con una ``botola'': chi ha la chiave segreta la inverte facilmente. RSA ne è l'esempio. Da qualunque TDP si ottiene una PKE CPA-sicura usando l'hard-core bit: si manda \(f(r)\) e si maschera il messaggio con \(h(r)\).
+\end{inbreve}
+
+\textbf{In sostanza, RSA è una cosiddetta TRAPDOOR PERMUTATION (TDP)} (del prof): \(\Pi = (\text{KGen}, f, f^{-1})\)
+\[
+(pk, sk) \leftarrow \text{KGen}(1^\lambda)
+\]
+\[
+f_{pk} : \mathcal{X} \to \mathcal{X}, \qquad f^{-1}_{sk} : \mathcal{X} \to \mathcal{X}, \qquad f^{-1}_{sk}\big(f_{pk}(x)\big) = x \quad \forall x \in \mathcal{X}
+\]
+
+\textbf{RSA}:
+\[
+f_{pk}(x) = x^e \bmod n, \quad (n, e) = pk; \qquad\qquad f^{-1}_{sk}(y) = y^d \bmod n, \quad (n, d) = sk
+\]
+\textbf{Per l'ipotesi RSA quella sopra è ONE-WAY.}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} \emph{Trapdoor} = ``botola''. \(f_{pk}\) si calcola con la chiave pubblica ed è \textbf{one-way} per chi non ha altro: è una OWP come nella Lezione 5. Ma chi ha la \textbf{chiave segreta} (la botola) la inverte facilmente con \(f^{-1}_{sk}\). Nell'esempio con \(n = 33\): \(f(4) = 31\), e solo chi conosce \(d = 7\) torna indietro: \(f^{-1}(31) = 4\).
+\end{nota}
+
+\subsection{Teorema: TDP \texorpdfstring{\(\Rightarrow\)}{=>} PKE IND-CPA (del prof)}
+
+\textbf{Sketch della dimostrazione.} Come abbiamo mostrato, ogni OWF ha un \textbf{PREDICATO HARD-CORE} \(h : \mathcal{X} \to \{0,1\}\) (Goldreich-Levin, Lezione 6). Questo suggerisce:
+\[
+(pk, sk) \leftarrow \text{KGen}(1^\lambda)
+\]
+\[
+\text{Enc}(pk, m) = \big(f_{pk}(r),\ h_{pk}(r) \oplus m\big), \qquad r \leftarrow \mathcal{X}; \quad m \in \{0,1\}
+\]
+
+\textbf{Intuizione}: dato \(f_{pk}(r)\), \(h_{pk}(r) \approx_c u\), dove \(u\) è \textbf{UNIFORME}. Quindi \(m\) è \textbf{nascosto}! E se \(m \in \{0,1\}^n\)? Basta \textbf{cifrare ogni bit in modo indipendente}.
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item \textbf{Decifrare}: Bob ha \(sk\), quindi da \(f_{pk}(r)\) ritrova \(r = f^{-1}_{sk}(f_{pk}(r))\), calcola \(h_{pk}(r)\) e fa lo XOR con la seconda parte: ottiene \(m\).
+  \item \textbf{Perché è sicuro}: \(h_{pk}(r)\) è hard-core, quindi anche vedendo \(f_{pk}(r)\) sembra un bit casuale. Allora \(h_{pk}(r) \oplus m\) è un \textbf{One-Time Pad di un bit}, con una chiave che sembra casuale. È la stessa idea del PRG \(f(s) \| h(s)\) della Lezione 5.
+  \item Con \(n\) bit si usano \(n\) valori \(r\) diversi: funziona, ma il cifrato è \(n\) volte più lungo. Per questo il prof dice subito dopo che con il DDH si fa molto meglio.
+\end{itemize}
+\end{nota}
+
+\section{ElGamal}
+
+\begin{inbreve}
+ElGamal è Diffie-Hellman trasformato in una cifratura: la chiave pubblica di Bob è \(h = g^x\); Alice sceglie \(r\), manda \(g^r\) e usa la ``chiave DH'' \(h^r = g^{xr}\) per mascherare il messaggio, moltiplicandolo. È CPA-sicura sotto DDH, ma non CCA-sicura: i cifrati si possono ``ri-randomizzare'' e moltiplicare.
+\end{inbreve}
+
+``Fortunatamente, sotto l'ipotesi DDH si fa molto meglio: \textbf{la PKE di ElGamal}'' (del prof).
+
+\begin{itemize}
+  \item \((G, g, q) \leftarrow \text{GGen}(1^\lambda)\);\quad \(pk = g^x = h\);\quad \(sk = x \leftarrow \mathbb{Z}_q\)
+  \item \(\text{Enc}(pk, m \in G) = \big(g^r,\ h^r \cdot m\big) = (c_1, c_2)\),\quad \(r \leftarrow \mathbb{Z}_q\)
+  \item \(\text{Dec}\big(sk, (c_1, c_2)\big) = \dfrac{c_2}{(c_1)^x} = \dfrac{h^r \cdot m}{(g^r)^x} = \dfrac{h^r \cdot m}{(g^x)^r} = \dfrac{h^r}{h^r} \cdot m = m\)
+\end{itemize}
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item \textbf{Il legame con Diffie-Hellman} (Lezione 13): \(h = g^x\) è il ``messaggio DH'' di Bob, pubblicato una volta per tutte come chiave pubblica. \(c_1 = g^r\) è il ``messaggio DH'' di Alice. La chiave comune è \(g^{xr} = h^r\): Alice la calcola con \(r\), Bob con \(x\) (come \((c_1)^x\)). Alice la usa per mascherare \(m\), moltiplicando invece che con lo XOR.
+  \item \(m\) deve essere un \textbf{elemento del gruppo} \(G\), e ``dividere'' vuol dire moltiplicare per l'inverso nel gruppo.
+  \item È \textbf{probabilistica}: un \(r\) nuovo a ogni cifratura.
+\end{itemize}
+\end{nota}
+
+\begin{esempio}
+\textbf{Esempio giocattolo} \emph{(non negli appunti del prof)}: \(G = \{1, 2, 4\} \subset \mathbb{Z}_7^*\), \(g = 2\), \(q = 3\).
+\begin{itemize}
+  \item Bob sceglie \(x = 2\): \(pk = h = 2^2 = 4\), \(sk = 2\).
+  \item Alice cifra \(m = 2\) con \(r = 1\): \(c_1 = 2^1 = 2\), \(c_2 = 4^1 \cdot 2 = 8 \equiv 1\). Cifrato \((2, 1)\).
+  \item Bob: \((c_1)^x = 2^2 = 4\). L'inverso di 4 mod 7 è 2 (\(4 \cdot 2 = 8 \equiv 1\)), quindi \(c_2 / 4 = 1 \cdot 2 = 2 = m\) ✓.
+\end{itemize}
+\end{esempio}
+
+\subsection{Sicurezza (del prof)}
+
+L'idea principale è che, se \(h^r\) è \textbf{UNIFORME}, allora \(m\) è \textbf{nascosto}. In realtà \(h^r\) \textbf{non} è uniforme, ma solo \textbf{computazionalmente indistinguibile} dall'uniforme.
+
+\emph{(Non negli appunti del prof.)} Moltiplicare per un elemento \textbf{uniforme} del gruppo è come l'OTP: \(V \cdot m\) con \(V\) uniforme è uniforme, qualunque sia \(m\). E \(h^r = g^{xr}\) sembra uniforme anche a chi vede \(g^x\) e \(g^r\): è esattamente il DDH.
+
+\textbf{Teorema (del prof).} Sotto l'ipotesi DDH, ElGamal soddisfa \textbf{IND-CPA}.
+
+\textbf{Dimostrazione (del prof).} Sia \(\text{GAME}^{\text{cpa}}_{\Pi, A}(\lambda, b) = G(\lambda, b)\), e sia \(H(\lambda, b)\) uguale ma con \(c_2^* = g^z \cdot m_b^*\):
+
+\begin{verbatim}
+A                                    C
+  ←──────────────── pk ──────────────   pk = h = g^x
+  ─────────────── m0*, m1* ─────────→   c1* = g^r
+  ←────────────── (c1*, c2*) ────────   G: c2* = h^r · m_b*
+  ──────────────── b' ──────────────→   H: c2* = g^z · m_b*
+\end{verbatim}
+
+\(\forall b\): \(G(\lambda, b) \approx_c H(\lambda, b)\), per riduzione al DDH:
+
+\begin{verbatim}
+A                          B                          C (DDH)
+                           ←──────── X, Y, Z ─────────   X = g^x, Y = g^r
+  ←───── pk = X ─────────                                Z = g^(xr) oppure g^z
+  ────── m0*, m1* ──────→
+  ←──── (Y, Z · m_b*) ───
+  ──────── b' ──────────→
+                           ──────────── b' ──────────→
+\end{verbatim}
+
+\begin{itemize}
+  \item Se \(Z = g^{xr}\), la vista di \(A\) è la stessa di \(G(\lambda, b)\).
+  \item Se \(Z = g^z\), la vista di \(A\) è la stessa di \(H(\lambda, b)\).
+\end{itemize}
+
+Infine,
+\[
+\big(c_1^* = g^r,\ c_2^* = g^z \cdot m_b^*\big) \ \equiv\ \big(c_1^* = g^r,\ c_2^* = V\big) \qquad \text{dove } V \leftarrow G
+\]
+\[
+H(\lambda, 0) \equiv H(\lambda, 1) \qquad \blacksquare
+\]
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item È lo stesso \textbf{game hopping} della Lezione 6: \(G(\lambda, 0) \approx_c H(\lambda, 0) \equiv H(\lambda, 1) \approx_c G(\lambda, 1)\). Prima si sostituisce la ``chiave'' \(h^r\) con un \(g^z\) casuale (riduzione al DDH), lì si cambia il messaggio (OTP perfetto), poi si torna indietro.
+  \item Nella riduzione \(B\) usa la sfida DDH così: \(X\) come chiave pubblica, \(Y\) come \(c_1^*\), e \(Z\) come la ``chiave'' che moltiplica \(m_b^*\). Il bit \(b\) è fissato, come nella Lezione 6.
+  \item \(g^z \cdot m_b^*\) è uniforme in \(G\) qualunque sia \(m_b^*\) (moltiplicare per un elemento fisso rimescola il gruppo senza perdere elementi, come lo XOR con un valore fisso), quindi in \(H\) il cifrato non dipende da \(b\).
+\end{itemize}
+\end{nota}
+
+\section{CCA e omomorfismo}
+
+\begin{inbreve}
+Né RSA né ElGamal sono CCA-sicuri. Con ElGamal, chiunque può trasformare un cifrato in un altro cifrato \textbf{dello stesso} messaggio (ri-randomizzazione), o \textbf{moltiplicare} due cifrati ottenendo il cifrato del prodotto dei messaggi. È un difetto per la CCA, ma è anche una proprietà utile: l'\textbf{omomorfismo}.
+\end{inbreve}
+
+\textbf{D: e la sicurezza CCA?} Sfortunatamente, \textbf{né RSA né ElGamal sono CCA-sicuri} (del prof). Per esempio:
+\[
+c = (c_1, c_2) = \big(g^r,\ h^r \cdot m\big)
+\]
+\[
+\tilde{c} = \big(c_1 \cdot g^{\tilde{r}},\ c_2 \cdot h^{\tilde{r}}\big) \qquad \text{per un } \tilde{r} \in \mathbb{Z}_q \text{ casuale}
+\]
+\[
+\tilde{c} = \big(g^{r + \tilde{r}},\ h^{r + \tilde{r}} \cdot m\big) \qquad \text{c RI-RANDOMIZZATO!!!}
+\]
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)} \(\tilde{c}\) è un cifrato \textbf{diverso} da \(c\), ma dello \textbf{stesso} messaggio \(m\) (con casualità \(r + \tilde{r}\) invece di \(r\)), e lo può calcolare chiunque, perché servono solo \(g\) e la chiave pubblica \(h\). Nel gioco CCA: \(A\) ri-randomizza \(c^*\), chiede di decifrare \(\tilde{c} \ne c^*\) (permesso) e riceve \(m_b^*\). Vince sempre. Anche RSA da manuale è malleabile: \(c \cdot 2^e = (2m)^e\) è il cifrato di \(2m\).
+\end{nota}
+
+\textbf{Inoltre, ElGamal è parzialmente OMOMORFICO} (del prof):
+\[
+c = (g^r,\ h^r \cdot m), \qquad c' = (g^{r'},\ h^{r'} \cdot m')
+\]
+\[
+\tilde{c} = (c_1 \cdot c_1',\ c_2 \cdot c_2') = \big(g^{r + r'},\ h^{r + r'} \cdot (m \cdot m')\big)
+\]
+
+\textbf{FULLY-HOMOMORPHIC} (completamente omomorfica): si può valutare \textbf{qualunque} \(f\) su dati cifrati!
+
+\begin{nota}
+\emph{(Non negli appunti del prof.)}
+\begin{itemize}
+  \item \textbf{Omomorfico} vuol dire che si può fare un'operazione sui \textbf{cifrati} e ottenere il cifrato del risultato dell'operazione sui \textbf{messaggi}, senza mai decifrare. ElGamal lo fa solo per la \textbf{moltiplicazione}: per questo è ``parzialmente'' omomorfico.
+  \item \textbf{Esempio} (\(G = \{1, 2, 4\}\), \(h = 4\)): \(c = (2, 1)\) cifra \(m = 2\) (esempio di prima). Con \(r' = 2\) e \(m' = 4\): \(c' = (2^2, 4^2 \cdot 4) = (4, 64 \bmod 7) = (4, 1)\). Il prodotto è \((2 \cdot 4, 1 \cdot 1) = (8 \bmod 7, 1) = (1, 1)\). Decifrando: \(c_1^x = 1^2 = 1\), \(c_2 / 1 = 1\), e infatti \(m \cdot m' = 2 \cdot 4 = 8 \equiv 1\) ✓.
+  \item \textbf{A cosa serve}: per esempio far fare calcoli a un server (nel cloud) sui tuoi dati \textbf{senza che li veda}. La cifratura \textbf{completamente} omomorfica (FHE) permette somme e prodotti, quindi qualunque funzione; esiste dal 2009 (Gentry), ma è ancora lenta.
+  \item Omomorfico e CCA-sicuro sono in conflitto: se si possono combinare i cifrati, si possono anche modificare, quindi lo schema è malleabile.
+\end{itemize}
+\end{nota}
+
+\section{Riepilogo}
+
+\begin{itemize}
+  \item \textbf{Chiave pubblica}: \(pk\) per tutti, \(sk\) solo per il proprietario. \textbf{PKE} (cifra con \(pk\), decifra con \(sk\)) e \textbf{DSIG} (firma con \(sk\), verifica con \(pk\)).
+  \item Serve \textbf{fidarsi di \(pk\)}: la \textbf{PKI} certifica le chiavi (l'autorità le firma), e le chiavi delle autorità sono nel sistema operativo/browser. Alternativa di Shamir: \textbf{identity-based encryption} con un KGC.
+  \item \textbf{RSA da manuale}: \(pk = (n, e)\), \(sk = (n, d)\), \(ed \equiv 1 \bmod \varphi(n)\); \(c = m^e\), \(m = c^d\) (Eulero). Deterministico, quindi \textbf{non} CPA.
+  \item \textbf{CPA/CCA per la PKE}: \(A\) riceve \(pk\) (cifra da solo); CCA aggiunge le decifrature \(\ne c^*\).
+  \item \textbf{RSA con padding} \((m \| r)^e\) (PKCS \#1 v.~1.5): \(|r| = \omega(\log \lambda)\); per \(|m| = 1\) è sicuro sotto l'\textbf{ipotesi RSA} (RSA è una OWP; RSA \(\Rightarrow\) fattorizzazione, il viceversa non si sa); in pratica non si sa dimostrare.
+  \item \textbf{TDP}: \((\text{KGen}, f, f^{-1})\), one-way ma invertibile con \(sk\). \textbf{Teorema}: TDP \(\Rightarrow\) PKE CPA, con \((f_{pk}(r), h_{pk}(r) \oplus m)\) un bit alla volta.
+  \item \textbf{ElGamal}: \(pk = h = g^x\), \(\text{Enc} = (g^r, h^r m)\), \(\text{Dec} = c_2 / c_1^x\). \textbf{Teorema}: DDH \(\Rightarrow\) IND-CPA (game hopping, riduzione al DDH, \(g^z m\) uniforme).
+  \item \textbf{Non CCA}: ElGamal si \textbf{ri-randomizza} e RSA è malleabile. ElGamal è \textbf{parzialmente omomorfico} (prodotto dei messaggi); la \textbf{FHE} valuta qualunque funzione su dati cifrati.
+\end{itemize}
