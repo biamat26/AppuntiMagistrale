@@ -17,10 +17,12 @@ cd crittografia
 latexmk -pdf main.tex
 ```
 
+Su Overleaf (piano gratuito, limite di 10 secondi) gli appunti interi di Crittografia vanno in timeout. Per questo ci sono anche tre file che compilano una parte alla volta: `parte-1.tex` (Lezioni 1–5), `parte-2.tex` (Lezioni 6–8) e `parte-3.tex` (Lezioni 9 in poi). Su Overleaf si sceglie quale compilare da Menu → Main document.
+
 ## Aggiungere una lezione
 
-1. Crea `chapters/lezione-7.tex` che inizia con `\chapter{Lezione 7 – Titolo}`.
-2. Aggiungi `\input{chapters/lezione-7}` in `main.tex`.
+1. Crea `chapters/lezione-16.tex` che inizia con `\chapter{Lezione 16 – Titolo}`.
+2. Aggiungi `\input{chapters/lezione-16}` in `main.tex` e nel file `parte-N.tex` dell'ultima parte.
 
 ## Riquadri
 
